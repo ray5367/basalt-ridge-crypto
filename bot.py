@@ -86,7 +86,10 @@ class Desk:
 
     def positions(self):
         raw = self.call("GET", "/v1/positions")
-        rows = raw.get("positions", raw) if isinstance(raw, dict) else raw
+        if isinstance(raw, dict):
+            rows = raw.get("items") or raw.get("positions") or []
+        else:
+            rows = raw
         held = {}
         for row in rows:
             qty = float(row.get("qty", row.get("quantity", 0)) or 0)
@@ -117,7 +120,10 @@ class Desk:
             # A timeout may still have landed; the tag is idempotent, so
             # look the order up before believing it failed.
             found = self.call("GET", f"/v1/orders?client_order_id={tag}")
-            rows = found.get("orders", found) if isinstance(found, dict) else found
+            if isinstance(found, dict):
+                rows = found.get("items") or found.get("orders") or []
+            else:
+                rows = found
             if not rows:
                 raise
             result = rows[0]
